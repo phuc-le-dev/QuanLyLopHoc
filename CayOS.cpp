@@ -8,7 +8,7 @@ int layChieuCaoOS(const NutOS* nut) {
 	return nut->ChieuCao;
 }
 
-// Lay tong so nut trong cay con (nut rong tra ve 0)
+// Tra ve 0 neu `nut == nullptr` de cong tong so nut o hai nhanh con chinh xac.
 int laySoLuongNutOS(const NutOS* nut) {
 	if (nut == nullptr) {
 		return 0;
@@ -16,7 +16,8 @@ int laySoLuongNutOS(const NutOS* nut) {
 	return nut->soLuongNut;
 }
 
-// Cap nhat lai chieu cao va tong so nut cho nut hien tai
+// Cap nhat ca `ChieuCao` va `soLuongNut` cung luc sau khi gan con hoac xoay cay.
+// Neu quen cap nhat `soLuongNut` thi truy van `SELECT(k)` va `RANK(sv)` se sai thu hang.
 void capNhatNutOS(NutOS* nut) {
 	if (nut == nullptr) {
 		return;
@@ -27,7 +28,7 @@ void capNhatNutOS(NutOS* nut) {
 	nut->soLuongNut = 1 + laySoLuongNutOS(nut->trai) + laySoLuongNutOS(nut->phai);
 }
 
-// Tinh he so can bang de kiem tra lech trai/phai
+// He so can bang duong (> 1) tuc nhanh trai cao hon; am (< -1) tuc nhanh phai cao hon.
 int canBangOS(const NutOS* nut) {
 	if (nut == nullptr) {
 		return 0;
@@ -35,7 +36,8 @@ int canBangOS(const NutOS* nut) {
 	return layChieuCaoOS(nut->trai) - layChieuCaoOS(nut->phai);
 }
 
-// Xoay phai can bang nut va cap nhat lai chieu cao, so luong nut
+// Xoay phai quanh `nut`: cap nhat `nut` truoc roi cap nhat `traiCuaNut` sau
+// de kich thuoc/chieu cao con duoc tinh dung truoc khi nut cha tong hop.
 NutOS* xoayPhaiOS(NutOS* nut) {
 	NutOS* traiCuaNut = nut->trai;
 	nut->trai = traiCuaNut->phai;
@@ -46,7 +48,7 @@ NutOS* xoayPhaiOS(NutOS* nut) {
 	return traiCuaNut;
 }
 
-// Xoay trai can bang nut va cap nhat lai chieu cao, so luong nut
+// Xoay trai quanh `nut`: cap nhat `nut` truoc roi cap nhat `phaiCuaNut` sau.
 NutOS* xoayTraiOS(NutOS* nut) {
 	NutOS* phaiCuaNut = nut->phai;
 	nut->phai = phaiCuaNut->trai;
@@ -57,7 +59,8 @@ NutOS* xoayTraiOS(NutOS* nut) {
 	return phaiCuaNut;
 }
 
-// Cap nhat nut roi xoay neu lech (LL, RR, LR, RL) - dung chung cho them va xoa
+// Goi cap nhat nut va kiem tra 4 truong hop xoay AVL (LL, RR, LR, RL)
+// de dung chung cho ca thao tac chen va xoa
 NutOS* canBangLaiOS(NutOS* goc) {
 	capNhatNutOS(goc);
 	int canBang = canBangOS(goc);
@@ -79,7 +82,8 @@ NutOS* canBangLaiOS(NutOS* goc) {
 	return goc;
 }
 
-// Chen sinh vien vao cay OS theo thu tu xep hang (dungTruoc) va tu dong can bang
+// Chen sinh vien vao cay theo tieu chi `dungTruoc(sv, goc->sv)`:
+// - Neu cung con tro `sv` da ton tai thi `daThem = false` va khong chen trung.
 NutOS* themNutOS(NutOS* goc, SinhVien* sv, bool& daThem) {
 	if (goc == nullptr) {
 		NutOS* nutMoi = new NutOS;
@@ -112,7 +116,7 @@ void themSinhVienOS(CayOS& cay, SinhVien* sv) {
 	cay.goc = themNutOS(cay.goc, sv, daThem);
 }
 
-// Tim nut co thu hang tot nhat (nam ngoai cung ben trai) trong cay con
+// Nut co thu hang tot nhat trong cay con luon nam o nhanh trai cung.
 NutOS* timNutNhoNhatOS(NutOS* goc) {
 	NutOS* hienTai = goc;
 	while (hienTai != nullptr && hienTai->trai != nullptr) {
@@ -121,7 +125,9 @@ NutOS* timNutNhoNhatOS(NutOS* goc) {
 	return hienTai;
 }
 
-// Xoa nut chua sinh vien sv. LUU Y: phai xoa TRUOC khi doi diem cua sv
+// Xoa nut chua `sv` va can bang lai cay.
+// vi tri nut trong cay phu thuoc thu hang (`dungTruoc`), nen neu diem
+// cua `sv` thay doi thi can xoa nut cu khoi cay TRUOC khi doi diem roi chen lai.
 NutOS* xoaNutOS(NutOS* goc, SinhVien* sv, bool& daXoa) {
 	if (goc == nullptr) {
 		daXoa = false;
@@ -156,7 +162,8 @@ void xoaSinhVienOS(CayOS& cay, SinhVien* sv) {
 	cay.goc = xoaNutOS(cay.goc, sv, daXoa);
 }
 
-// SELECT(k): lay sinh vien dung thu k (tinh tu 1 = gioi nhat). O(log n)
+// SELECT(k): dua vao `soNutTrai` de quyet dinh re trai, chon nut hien tai
+// (vi tri `soNutTrai + 1`) hay re phai va giam `viTriThuK` di `soNutTrai + 1`.
 SinhVien* laySinhVienThuK(const NutOS* goc, int viTriThuK) {
 	if (goc == nullptr || viTriThuK <= 0 || viTriThuK > goc->soLuongNut) {
 		return nullptr;
@@ -170,8 +177,8 @@ SinhVien* laySinhVienThuK(const NutOS* goc, int viTriThuK) {
 	}
 	return laySinhVienThuK(goc->phai, viTriThuK - soNutTrai - 1);
 }
-
-// RANK(x): thu hang (tu 1) cua sinh vien sv, khong co trong cay tra ve -1. O(log n)
+// RANK(sv): cong don so nut dung truoc moi khi di sang nhanh phai;
+// khi gap `n->sv == sv`, thu hang chinh la `hang + laySoLuongNutOS(n->trai) + 1`.
 int layThuHangSV(const NutOS* goc, const SinhVien* sv) {
 	int hang = 0;
 	const NutOS* n = goc;
@@ -190,7 +197,8 @@ int layThuHangSV(const NutOS* goc, const SinhVien* sv) {
 	return -1;
 }
 
-// Lay K sinh vien dung dau: duyet trung thu tu, dung khi du K nguoi
+// Duyet trung thu tu (trai -> goc -> phai) de lay `K` sinh vien theo thu hang
+// tang dan va dung ngay khi `daLay >= K`.
 void layTopKOS(const NutOS* goc, int K, SinhVien* ketQua[], int& daLay) {
 	if (goc == nullptr || daLay >= K) {
 		return;
@@ -203,7 +211,7 @@ void layTopKOS(const NutOS* goc, int K, SinhVien* ketQua[], int& daLay) {
 	layTopKOS(goc->phai, K, ketQua, daLay);
 }
 
-// Duyet trung thu tu de in danh sach sinh vien tu cay OS
+// Duyet trung thu tu de in danh sach sinh vien theo thu hang.
 void duyetTrungThuTuOS(const NutOS* goc) {
 	if (goc == nullptr) {
 		return;
@@ -216,7 +224,9 @@ void duyetTrungThuTuOS(const NutOS* goc) {
 	duyetTrungThuTuOS(goc->phai);
 }
 
-// Giai phong de quy cac nut cua cay OS (khong delete con tro sv o day de tranh trung lap)
+// Giai phong cac nut `NutOS` theo hau thu tu; khong `delete` `nut->sv` vi
+// `SinhVien` duoc quan ly o noi khac.(nhu `MangDong`
+// hoac module quan ly chinh)
 void giaiPhongNutOS(NutOS* nut) {
 	if (nut == nullptr) {
 		return;
@@ -225,8 +235,7 @@ void giaiPhongNutOS(NutOS* nut) {
 	giaiPhongNutOS(nut->phai);
 	delete nut;
 }
-
-// Giai phong toan bo cay OS
+// Giai phong toan bo cay OS va reset `cay.goc` ve `nullptr`.
 void giaiPhongCayOS(CayOS& cay) {
 	giaiPhongNutOS(cay.goc);
 	cay.goc = nullptr;
