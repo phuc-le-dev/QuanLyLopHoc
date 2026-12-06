@@ -1,6 +1,6 @@
 #include"MangDong.h"
 
-// Lay con tro sinh vien tai vi tri hop le, sai vi tri tra ve nullptr
+// Kiem tra chi so `viTri` hop le truoc khi truy cap, sai vi tri tra ve nullptr
 SinhVien* laySinhVienTai(const MangDong& md, int viTri) {
 	if (viTri < 0 || viTri >= md.soLuong) {
 		return nullptr;
@@ -8,7 +8,10 @@ SinhVien* laySinhVienTai(const MangDong& md, int viTri) {
 	return md.ds[viTri];
 }
 
-// Mo rong suc chua mang dong khi can luu them sinh vien
+// Chi mo rong khi `sucChuaMoi > md.sucChua`.
+// Tao mang moi, sao chep cac con tro da co, khoi tao phan du la `nullptr`
+// de tranh con tro rac, sau do `delete[] md.ds` (khong `delete` tung SinhVien
+// vi doi tuong sinh vien van dang duoc su dung).
 void moRongMangDong(MangDong& md, int sucChuaMoi) {
 	if (sucChuaMoi <= md.sucChua) {
 		return;
@@ -25,7 +28,10 @@ void moRongMangDong(MangDong& md, int sucChuaMoi) {
 	md.sucChua = sucChuaMoi;
 }
 
-// Them 1 con tro sinh vien vao cuoi mang (khong cho trung mssv, day thi tu mo rong)
+
+// Them sinh vien vao cuoi mang dong:
+// 1. Tu choi neu `sv == nullptr`.
+// 2. Kiem tra trung `mssv` de dam bao moi sinh vien chi xuat hien mot lan.
 bool themSinhVien(MangDong& md, SinhVien* sv) {
 	if (sv == nullptr) {
 		return false;
@@ -42,6 +48,7 @@ bool themSinhVien(MangDong& md, SinhVien* sv) {
 	return true;
 }
 
+
 // Tim chi so sinh vien theo mssv, tra ve -1 neu khong tim thay
 int timViTriTheoMSSV(const MangDong& md, const string& mssv) {
 	for (int i = 0; i < md.soLuong; i++) {
@@ -52,12 +59,14 @@ int timViTriTheoMSSV(const MangDong& md, const string& mssv) {
 	return -1;
 }
 
-// Xoa sinh vien theo mssv, don mang va tuy chon giai phong vung nho
+// Xoa phan tu theo `mssv` va dich cac phan tu phia sau sang trai de giu mang lien tuc.
 bool xoaSinhVienTheoMSSV(MangDong& md, const string& mssv, bool giaiPhongVungNho) {
 	int viTri = timViTriTheoMSSV(md, mssv);
 	if (viTri == -1) {
 		return false;
 	}
+	// Tham so `giaiPhongVungNho` cho phep chon co huy doi tuong `SinhVien` hay chi
+    // go bo tham chieu khoi mang dong (vi du khi sinh vien duoc chia se o cau truc khac).
 	if (giaiPhongVungNho && md.ds[viTri] != nullptr) {
 		xoaDuLieuSV(*md.ds[viTri]);
 		delete md.ds[viTri];
@@ -70,7 +79,9 @@ bool xoaSinhVienTheoMSSV(MangDong& md, const string& mssv, bool giaiPhongVungNho
 	return true;
 }
 
-// Giai phong toan bo vung nho cua tung sinh vien va mang dong
+// Giai phong sach bo nho: xoa danh sach lien ket ben trong tung SinhVien qua
+// `xoaDuLieuSV`, huy tung con tro SinhVien, sau do huy mang con tro `md.ds`
+// va reset cac truong ve trang thai rong an toan.
 void giaiPhongMangDong(MangDong& md) {
 	for (int i = 0; i < md.soLuong; i++) {
 		if (md.ds[i] != nullptr) {

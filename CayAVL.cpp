@@ -18,7 +18,7 @@ int chieuCaoAVL(const NutAVL* nut) {
 	return nut->chieuCao;
 }
 
-// Tinh he so can bang: chieu cao nhanh trai tru chieu cao nhanh phai
+// He so can bang duong (> 1) nghia la nhanh trai cao hon; am (< -1) nghia la nhanh phai cao hon.
 int canBangAVL(const NutAVL* nut) {
 	if (nut == nullptr) {
 		return 0;
@@ -26,7 +26,7 @@ int canBangAVL(const NutAVL* nut) {
 	return chieuCaoAVL(nut->trai) - chieuCaoAVL(nut->phai);
 }
 
-// Cap nhat lai chieu cao cho nut sau khi doi lien ket con
+// Chieu cao cua mot nut bang 1 + chieu cao lon nhat cua hai cay con.
 void capNhatChieuCaoNut(NutAVL* nut) {
 	if (nut == nullptr) {
 		return;
@@ -36,7 +36,9 @@ void capNhatChieuCaoNut(NutAVL* nut) {
 	nut->chieuCao = 1 + (trai > phai ? trai : phai);
 }
 
-// Xoay phai can bang nut khi lech trai
+// Xoay phai quanh `nut`: dua `traiCuaNut` len lam goc moi, chuyen cay con phai
+// cua `traiCuaNut` sang lam con trai cua `nut`. Cap nhat chieu cao `nut` truoc
+// roi moi cap nhat `traiCuaNut` vi `nut` da tro thanh con cua `traiCuaNut`.
 NutAVL* xoayPhaiAVL(NutAVL* nut) {
 	NutAVL* traiCuaNut = nut->trai;
 	nut->trai = traiCuaNut->phai;
@@ -47,7 +49,9 @@ NutAVL* xoayPhaiAVL(NutAVL* nut) {
 	return traiCuaNut;
 }
 
-// Xoay trai can bang nut khi lech phai
+// Xoay trai quanh `nut`: dua `phaiCuaNut` len lam goc moi, chuyen cay con trai
+// cua `phaiCuaNut` sang lam con phai cua `nut`. Cap nhat chieu cao `nut` truoc
+// roi moi cap nhat `phaiCuaNut`.
 NutAVL* xoayTraiAVL(NutAVL* nut) {
 	NutAVL* phaiCuaNut = nut->phai;
 	nut->phai = phaiCuaNut->trai;
@@ -58,7 +62,11 @@ NutAVL* xoayTraiAVL(NutAVL* nut) {
 	return phaiCuaNut;
 }
 
-// Chen sinh vien theo mssv va tu dong xoay can bang (LL, RR, LR, RL)
+// Chen sinh vien theo `mssv`:
+// - Neu trung `mssv` thi bo qua (tra ve `goc` hien tai) de khong chen trung khoa.
+// - Sau khi chen de quy, cap nhat chieu cao va kiem tra 4 truong hop mat can bang:
+//   LL (xoay phai), RR (xoay trai), LR (xoay trai con trai roi xoay phai goc),
+//   RL (xoay phai con phai roi xoay trai goc).
 NutAVL* themAVL(NutAVL* goc, SinhVien* sv) {
 	if (sv == nullptr) {
 		return goc;
@@ -79,16 +87,23 @@ NutAVL* themAVL(NutAVL* goc, SinhVien* sv) {
 	capNhatChieuCaoNut(goc);
 	int canBang = canBangAVL(goc);
 
+	// Left-Left (LL)
 	if (canBang > 1 && sv->mssv < goc->trai->sv->mssv) {
 		return xoayPhaiAVL(goc);
 	}
+
+	// Right-Right (RR)
 	if (canBang < -1 && sv->mssv > goc->phai->sv->mssv) {
 		return xoayTraiAVL(goc);
 	}
+
+	// Left-Right (LR)
 	if (canBang > 1 && sv->mssv > goc->trai->sv->mssv) {
 		goc->trai = xoayTraiAVL(goc->trai);
 		return xoayPhaiAVL(goc);
 	}
+
+	// Right-Left (RL)
 	if (canBang < -1 && sv->mssv < goc->phai->sv->mssv) {
 		goc->phai = xoayPhaiAVL(goc->phai);
 		return xoayTraiAVL(goc);
@@ -96,7 +111,7 @@ NutAVL* themAVL(NutAVL* goc, SinhVien* sv) {
 	return goc;
 }
 
-// Tim nut co gia tri mssv nho nhat trong cay con
+// Nut co `mssv` nho nhat nam o nhanh trai cung cua cay con.
 NutAVL* timNutNhoNhat(NutAVL* goc) {
 	NutAVL* hienTai = goc;
 	while (hienTai != nullptr && hienTai->trai != nullptr) {
@@ -105,7 +120,10 @@ NutAVL* timNutNhoNhat(NutAVL* goc) {
 	return hienTai;
 }
 
-// Xoa nut theo mssv va can bang lai cay AVL
+// Xoa nut theo `mssv` theo chuan BST:
+// - 0 hoac 1 con: tra ve con khac null (hoac null) va `delete goc`.
+// - 2 con: lay nut nho nhat ben phai (`ketTiep`) thay gia tri `sv`, roi xoa `ketTiep` o nhanh phai.
+// Cuoi cung cap nhat chieu cao va can bang lai cay.
 NutAVL* xoaAVL(NutAVL* goc, const string& mssv) {
 	if (goc == nullptr) {
 		return nullptr;
@@ -149,7 +167,7 @@ NutAVL* xoaAVL(NutAVL* goc, const string& mssv) {
 	return goc;
 }
 
-// Tim nut chua sinh vien theo mssv
+// Tim kiem nhi phan theo `mssv` tren cay can bang AVL
 NutAVL* timAVL(const NutAVL* goc, const string& mssv) {
 	if (goc == nullptr) {
 		return nullptr;
@@ -163,7 +181,7 @@ NutAVL* timAVL(const NutAVL* goc, const string& mssv) {
 	return timAVL(goc->phai, mssv);
 }
 
-// Duyet trung thu tu de in danh sach sinh vien tang dan theo mssv
+// Duyet trai -> goc -> phai giup liet ke sinh vien theo `mssv` tang dan
 void inThuTuAVL(const NutAVL* goc) {
 	if (goc == nullptr) {
 		return;
@@ -176,7 +194,9 @@ void inThuTuAVL(const NutAVL* goc) {
 	inThuTuAVL(goc->phai);
 }
 
-// Giai phong toan bo cac nut cua cay AVL
+// Giai phong theo thu tu hau thu tu (postorder: trai -> phai -> goc) de huy
+// het cac nut con truoc khi huy nut cha. Khong huy `goc->sv` tai day de tranh
+// double-free neu `SinhVien` do `MangDong` (hoac module quan ly) giai phong.
 void giaiPhongAVL(NutAVL* goc) {
 	if (goc == nullptr) {
 		return;
@@ -186,7 +206,7 @@ void giaiPhongAVL(NutAVL* goc) {
 	delete goc;
 }
 
-// Gom tat ca con tro sinh vien tu cay AVL vao mang ds theo thu tu mssv tang dan
+// Duyet trung thu tu de do cac con tro `SinhVien*` vao mang `ds` theo thu tu `mssv`.
 void layTatCaSinhVienAVL(const NutAVL* goc, SinhVien* ds[], int& soLuong) {
 	if (goc == nullptr) {
 		return;
